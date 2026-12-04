@@ -76,32 +76,35 @@ def copy_file_action(ctx, src, dst, dir_path = None):
         if not dir_path:
             fail("dir_path must be set if src is a TreeArtifact")
 
-        # TODO(zbarsky): No path-mapping here, _copy_file_from_directory can support it though.
-        # We can consider exposing it later.
-        args.add("/".join([src.path, dir_path]))
+        _add_directory_path_arg(args, src, dir_path)
     else:
         args.add(src)
 
     args.add(dst)
     _run_copy_file_action(ctx, src, dst, args)
 
-def _directory_path(src):
-    dir = src[DirectoryPathInfo].directory
-    dir_path = src[DirectoryPathInfo].path
-    if not dir_path:
-        fail("dir_path must be set if src is a TreeArtifact")
-
-    return "/".join([dir.path, dir_path])
+def _add_directory_path_arg(args, directory, dir_path):
+    args.add_all(
+        [directory],
+        # Prepend `/{dir_path}`, with `%` characters escaped.
+        format_each = "%s/" + dir_path.replace("%", "%%"),
+        expand_directories = False,
+    )
 
 def _copy_file_from_directory(ctx, src, dst):
     if dst.is_directory:
         fail("dst must not be a TreeArtifact")
 
+    directory = src[DirectoryPathInfo].directory
+    dir_path = src[DirectoryPathInfo].path
+    if not dir_path:
+        fail("dir_path must be set if src is a TreeArtifact")
+
     args = ctx.actions.args()
     args.add("cp")
-    args.add_all([src], map_each = _directory_path)
+    _add_directory_path_arg(args, directory, dir_path)
     args.add(dst)
-    _run_copy_file_action(ctx, src[DirectoryPathInfo].directory, dst, args)
+    _run_copy_file_action(ctx, directory, dst, args)
 
 def _run_copy_file_action(ctx, src, dst, args):
     coreutils = ctx.toolchains[_COREUTILS_TOOLCHAIN].coreutils_info

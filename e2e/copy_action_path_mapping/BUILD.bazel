@@ -1,0 +1,107 @@
+load("@bazel_lib//lib:copy_file.bzl", "copy_file")
+load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
+load("@bazel_lib//lib:diff_test.bzl", "diff_test")
+load("@bazel_lib//lib:directory_path.bzl", "make_directory_path")
+load("@bazel_lib//lib/private:coreutils_toolchain.bzl", "coreutils_toolchain")  # buildifier: disable=bzl-visibility
+load(":defs.bzl", "copy_from_directory", "path_mapped_coreutils")
+
+# Case: copy a file out of a TreeArtifact.
+genrule(
+    name = "nested",
+    # `%s` in the filename is used to test escaping of the argument.
+    outs = ["nested/100%s.txt"],
+    cmd = "echo nested > $@",
+)
+
+copy_to_directory(
+    name = "dir",
+    srcs = [
+        "foo.txt",
+        ":nested",
+    ],
+)
+
+copy_file(
+    name = "copy_from_directory_path",
+    src = make_directory_path(
+        name = "dir_nested",
+        directory = ":dir",
+        path = "nested/100%s.txt",
+    ),
+    out = "copy_from_directory_path.txt",
+)
+
+diff_test(
+    name = "copy_from_directory_path_test",
+    file1 = ":nested",
+    file2 = ":copy_from_directory_path",
+)
+
+copy_from_directory(
+    name = "copy_file_action_from_directory",
+    out = "copy_file_action_from_directory.txt",
+    directory = ":dir",
+    path = "foo.txt",
+)
+
+diff_test(
+    name = "copy_file_action_from_directory_test",
+    file1 = "foo.txt",
+    file2 = ":copy_file_action_from_directory",
+)
+
+# Path mapping is only supported on Windows under remote execution (local execution requires
+# sandboxing, which is not available on Windows).
+_NOT_WINDOWS = select({
+    "@platforms//os:windows": ["@platforms//:incompatible"],
+    "//conditions:default": [],
+})
+
+[
+    config_setting(
+        name = "{}_{}".format(os, cpu),
+        constraint_values = [
+            "@platforms//os:{}".format(os),
+            "@platforms//cpu:{}".format(cpu),
+        ],
+    )
+    for os in [
+        "linux",
+        "macos",
+    ]
+    for cpu in [
+        "aarch64",
+        "x86_64",
+    ]
+]
+
+path_mapped_coreutils(
+    name = "path_mapped_coreutils",
+    coreutils = select({
+        ":linux_aarch64": "@coreutils_linux_arm64//:coreutils",
+        ":linux_x86_64": "@coreutils_linux_amd64//:coreutils",
+        ":macos_aarch64": "@coreutils_darwin_arm64//:coreutils",
+        ":macos_x86_64": "@coreutils_darwin_amd64//:coreutils",
+    }),
+    header = "path_mapped_coreutils.sh",
+    target_compatible_with = _NOT_WINDOWS,
+)
+
+coreutils_toolchain(
+    name = "path_mapped_coreutils_toolchain_impl",
+    binary = ":path_mapped_coreutils",
+    target_compatible_with = _NOT_WINDOWS,
+)
+
+[
+    toolchain(
+        name = "path_mapped_coreutils_{}_toolchain".format(os),
+        exec_compatible_with = ["@platforms//os:{}".format(os)],
+        toolchain = ":path_mapped_coreutils_toolchain_impl",
+        toolchain_type = "@bazel_lib//lib:coreutils_toolchain_type",
+    )
+    for os in [
+        "linux",
+        "macos",
+    ]
+]
