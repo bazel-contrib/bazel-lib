@@ -86,7 +86,7 @@ def copy_file_action(ctx, src, dst, dir_path = None):
 def _add_directory_path_arg(args, directory, dir_path):
     args.add_all(
         [directory],
-        # Prepend `/{dir_path}`, with `%` characters escaped.
+        # Append `/{dir_path}`, with `%` characters escaped.
         format_each = "%s/" + dir_path.replace("%", "%%"),
         expand_directories = False,
     )
