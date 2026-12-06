@@ -6,16 +6,3 @@ local_path_override(
 
 bazel_dep(name = "bazel_skylib", version = "1.9.2", dev_dependency = True)
 bazel_dep(name = "platforms", version = "0.0.10", dev_dependency = True)
-
-# For the coreutils binaries wrapped by `//:path_mapped_coreutils`.
-bazel_lib_toolchains = use_extension("@bazel_lib//lib:extensions.bzl", "toolchains", dev_dependency = True)
-use_repo(
-    bazel_lib_toolchains,
-    "coreutils_darwin_amd64",
-    "coreutils_darwin_arm64",
-    "coreutils_linux_amd64",
-    "coreutils_linux_arm64",
-)
-
-# Takes precedence over the coreutils toolchains registered by bazel_lib.
-register_toolchains("//:all")
