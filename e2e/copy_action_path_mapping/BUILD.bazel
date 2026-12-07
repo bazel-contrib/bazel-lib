@@ -1,0 +1,50 @@
+load("@bazel_lib//lib:copy_file.bzl", "copy_file")
+load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
+load("@bazel_lib//lib:diff_test.bzl", "diff_test")
+load("@bazel_lib//lib:directory_path.bzl", "make_directory_path")
+load(":defs.bzl", "copy_from_directory")
+
+# Case: copy a file out of a TreeArtifact.
+genrule(
+    name = "nested",
+    # `%s` in the filename is used to test escaping of the argument.
+    outs = ["nested/100%s.txt"],
+    cmd = "echo nested > $@",
+)
+
+copy_to_directory(
+    name = "dir",
+    srcs = [
+        "foo.txt",
+        ":nested",
+    ],
+)
+
+copy_file(
+    name = "copy_from_directory_path",
+    src = make_directory_path(
+        name = "dir_nested",
+        directory = ":dir",
+        path = "nested/100%s.txt",
+    ),
+    out = "copy_from_directory_path.txt",
+)
+
+diff_test(
+    name = "copy_from_directory_path_test",
+    file1 = ":nested",
+    file2 = ":copy_from_directory_path",
+)
+
+copy_from_directory(
+    name = "copy_file_action_from_directory",
+    out = "copy_file_action_from_directory.txt",
+    directory = ":dir",
+    path = "foo.txt",
+)
+
+diff_test(
+    name = "copy_file_action_from_directory_test",
+    file1 = "foo.txt",
+    file2 = ":copy_file_action_from_directory",
+)

@@ -28,11 +28,15 @@ jobs:
           - "."
           - "e2e/api_entries"
           - "e2e/copy_action"
+          - "e2e/copy_action_path_mapping"
           - "e2e/copy_to_directory"
           - "e2e/coreutils"
           - "e2e/external_copy_to_directory"
           - "e2e/smoke"
           - "e2e/write_source_files"
+        exclude:
+          - os: "windows-latest"
+            folder: "e2e/copy_action_path_mapping"
     steps:
       - uses: actions/checkout@v4
       - uses: bazel-contrib/setup-bazel@0.19.0
