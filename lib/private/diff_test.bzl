@@ -72,7 +72,7 @@ def _diff_test_impl(ctx):
     else:
         test_suffix = "-test.sh"
         template = ctx.file._diff_test_tmpl_sh
-        fail_msg = ctx.attr.failure_message
+        fail_msg = shell.quote(ctx.attr.failure_message)
 
     test_bin = ctx.actions.declare_file(ctx.label.name + test_suffix)
     ctx.actions.expand_template(

@@ -53,6 +53,7 @@ find_file() {
   echo -n "$RF"
 }
 PACKAGE_DIR="{package}"
+FAIL_MSG={fail_msg}
 F1="{file1}"
 F2="{file2}"
 [[ "$F1" =~ ^external/ ]] && F1="${F1#external/}" || F1="$TEST_WORKSPACE/$F1"
@@ -73,10 +74,10 @@ if [[ ! "$DF1" ]] && [[ "$DF2" ]]; then
 fi
 if [[ "$DF1" ]] || [[ "$DF2" ]]; then
   if ! diff {diff_args} -r "$RF1" "$RF2"; then
-    fail "directories \"{file1}\" and \"{file2}\" differ. {fail_msg}"
+    fail "directories \"{file1}\" and \"{file2}\" differ. $FAIL_MSG"
   fi
 else
   if ! diff {diff_args} "$RF1" "$RF2"; then
-    fail "files \"{file1}\" and \"{file2}\" differ. {fail_msg}"
+    fail "files \"{file1}\" and \"{file2}\" differ. $FAIL_MSG"
   fi
 fi
