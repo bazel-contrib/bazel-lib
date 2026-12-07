@@ -59,7 +59,7 @@ def copy_file_to_bin_action(ctx, file):
 
     if not file.is_source:
         return file
-    if ctx.label.workspace_name != file.owner.workspace_name:
+    if ctx.label.repo_name != file.owner.repo_name:
         fail(_file_in_external_repo_error_msg(file))
     if ctx.label.package != file.owner.package:
         fail(_file_in_different_package_error_msg(file, ctx.label))
@@ -90,7 +90,7 @@ Cannot use copy_to_bin to copy {file_basename} from the external repository @{re
 Files can only be copied from the source tree to their short path equivalent in the output tree.
 """.format(
         file_basename = file.basename,
-        repository = file.owner.workspace_name,
+        repository = file.owner.repo_name,
     )
 
 def _file_in_different_package_error_msg(file, curr_package_label):
@@ -107,9 +107,9 @@ target to {file_package} using:
 
     """.format(
         file_basename = file.basename,
-        file_package = "%s//%s" % (file.owner.workspace_name, file.owner.package),
+        file_package = "%s//%s" % (file.owner.repo_name, file.owner.package),
         target_name = paths.replace_extension(file.basename, ""),
-        package = "%s//%s" % (curr_package_label.workspace_name, curr_package_label.package),
+        package = "%s//%s" % (curr_package_label.repo_name, curr_package_label.package),
     )
 
 def copy_files_to_bin_actions(ctx, files):

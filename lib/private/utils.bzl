@@ -86,7 +86,7 @@ def _consistent_label_str(ctx, label):
         external repository. For labels in the user's repository the label will start with `@//`.
     """
     return "@{}//{}:{}".format(
-        "" if label.workspace_name == ctx.workspace_name else label.workspace_name,
+        "" if label.repo_name == ctx.workspace_name else label.repo_name,
         label.package,
         label.name,
     )
