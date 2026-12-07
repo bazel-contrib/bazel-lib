@@ -142,6 +142,29 @@ native_test(
     data = [":a_test"],
 )
 
+# Run the updater from a working directory other than its runfiles directory, as multirun does
+write_source_file_test(
+    name = "a_from_other_dir_test",
+    in_file = ":a-desired",
+    out_file = "a.js",
+    run_from_other_dir = True,
+    target_compatible_with = select({
+        "@platforms//os:windows": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+)
+
+write_source_file_test(
+    name = "f_from_other_dir_test",
+    in_file = ":f-desired",
+    out_file = "f.js",
+    run_from_other_dir = True,
+    target_compatible_with = select({
+        "@platforms//os:windows": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+)
+
 write_source_file_test(
     name = "b_test",
     in_file = ":b-desired",

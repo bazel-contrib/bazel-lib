@@ -38,7 +38,16 @@ assert_different "{in_file}" "{out_file}"
         out_file = out_file_path,
     ))
 
-    contents.append("""# Write to the source files
+    if ctx.attr.run_from_other_dir:
+        # Launch the updater from outside its runfiles directory, as tools such as multirun do, with
+        # BUILD_WORKSPACE_DIRECTORY pointing at the tree to update.
+        contents.append("""# Write to the source files from another working directory
+workspace_dir="$PWD"
+mkdir -p "$TEST_TMPDIR/other_dir"
+(cd "$TEST_TMPDIR/other_dir" && BUILD_WORKSPACE_DIRECTORY="$workspace_dir" "$workspace_dir/{write_source_files}")
+""".format(write_source_files = ctx.file.write_source_file_target.short_path))
+    else:
+        contents.append("""# Write to the source files
 {write_source_files}
 """.format(write_source_files = ctx.file.write_source_file_target.short_path))
 
@@ -174,6 +183,7 @@ _write_source_file_test = rule(
             allow_files = True,
             mandatory = True,
         ),
+        "run_from_other_dir": attr.bool(),
         "_runfiles": attr.label(default = "@bazel_tools//tools/bash/runfiles"),
         "_windows_constraint": attr.label(default = "@platforms//os:windows"),
     },
