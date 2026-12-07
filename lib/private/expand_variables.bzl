@@ -91,7 +91,7 @@ def expand_variables(ctx, s, outs = [], inputs = [], attribute_name = "args"):
     additional_substitutions["VERSION_FILE"] = ctx.version_file.path
     additional_substitutions["INFO_FILE"] = ctx.info_file.path
     additional_substitutions["TARGET"] = "{}//{}:{}".format(
-        "@" + ctx.label.workspace_name if ctx.label.workspace_name else "",
+        "@" + ctx.label.repo_name if ctx.label.repo_name else "",
         ctx.label.package,
         ctx.label.name,
     )

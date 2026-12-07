@@ -9,7 +9,7 @@ load("//lib:expand_make_vars.bzl", "expand_variables")
 def _fake_ctx(capture_subs, **kwargs):
     return struct(
         bin_dir = struct(path = "bazel-bin"),
-        label = struct(workspace_name = "my-wksp", workspace_root = "my-wksp", package = "path/to", name = "target"),
+        label = struct(repo_name = "my-wksp", workspace_root = "my-wksp", package = "path/to", name = "target"),
         expand_make_variables = lambda attr, expr, subs: capture_subs.update(subs),
         version_file = struct(path = "bazel-out/volatile-status.txt"),
         info_file = struct(path = "bazel-out/stable-status.txt"),

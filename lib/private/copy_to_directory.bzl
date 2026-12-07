@@ -446,14 +446,14 @@ def copy_to_directory_bin_action(
             msg = "Expected owner target label for file {} to have a package name but found None".format(f)
             fail(msg)
 
-        if f.owner.workspace_name == None:
+        if f.owner.repo_name == None:
             msg = "Expected owner target label for file {} to have a workspace name but found None".format(f)
             fail(msg)
 
     args = ctx.actions.args()
     args.use_param_file("@%s", use_always = True)
     args.set_param_file_format("multiline")
-    args.add("--workspace", ctx.label.workspace_name)
+    args.add("--workspace", ctx.label.repo_name)
     args.add_all("--dst", [dst], expand_directories = False)
     args.add("--allow_overwrites", allow_overwrites)
     args.add("--hardlink", hardlink)
@@ -489,7 +489,7 @@ def _file_record(file, suffix):
         "short_path": file.short_path + suffix,
         "workspace_path": paths.to_repository_relative_path(file) + suffix,
         "package": file.owner.package,
-        "workspace": file.owner.workspace_name,
+        "workspace": file.owner.repo_name,
         "is_source": file.is_source,
     })
 
