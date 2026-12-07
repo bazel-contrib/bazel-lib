@@ -1,6 +1,6 @@
 "write_source_file implementation"
 
-load("//lib:paths.bzl", "to_rlocation_path")
+load("//lib:paths.bzl", "BASH_RLOCATION_FUNCTION", "to_rlocation_path")
 load("//lib:windows_utils.bzl", "BATCH_RLOCATION_FUNCTION")
 load(":diff_test.bzl", _diff_test = "diff_test")
 load(":directory_path.bzl", "DirectoryPathInfo")
@@ -233,11 +233,26 @@ def _write_source_file_sh(ctx, paths):
 
     contents = ["""#!/usr/bin/env bash
 set -o errexit -o nounset -o pipefail
+""" + BASH_RLOCATION_FUNCTION + """
 current_working_dir=$PWD
+"""]
+
+    # Resolve inputs with the runfiles library rather than relative to $PWD, which is not the
+    # runfiles directory when the script is launched by another tool such as multirun or with
+    # `bazel run --run_in_cwd`. Do this before changing to BUILD_WORKSPACE_DIRECTORY since the
+    # runfiles library may resolve paths relative to the current working directory.
+    for i, (_, in_file, in_sub_path, _) in enumerate(paths):
+        contents.append("in_{i}=\"$(rlocation \"{in_path}\"){in_sub_path}\"".format(
+            i = i,
+            in_path = to_rlocation_path(ctx, in_file),
+            in_sub_path = "/" + in_sub_path if in_sub_path else "",
+        ))
+
+    contents.append("""
 # BUILD_WORKSPACE_DIRECTORY not set when running as a test, uses the sandbox instead
 if [[ ! -z "${BUILD_WORKSPACE_DIRECTORY:-}" ]]; then
     cd "$BUILD_WORKSPACE_DIRECTORY"
-fi"""]
+fi""")
 
     if ctx.attr.executable:
         executable_file = "chmod +x \"$out\""
@@ -260,9 +275,9 @@ fi"""]
         progress_message_dir = "echo \"Updating directory $out\""
         progress_message_file = "echo \"Updating file $out\""
 
-    for in_path, _, _, out_path in paths:
+    for i, (_, _, _, out_path) in enumerate(paths):
         contents.append("""
-in="$current_working_dir/{in_path}"
+in="$in_{i}"
 out="{out_path}"
 
 mkdir -p "$(dirname "$out")"
@@ -287,7 +302,7 @@ else
     {executable_dir}
 fi
 """.format(
-            in_path = in_path,
+            i = i,
             out_path = out_path,
             executable_file = executable_file,
             executable_dir = executable_dir,
@@ -300,7 +315,7 @@ fi
         "# Run the update scripts for all write_source_file deps",
     ])
     for update_script in additional_update_scripts:
-        contents.append("./\"{update_script}\"".format(update_script = update_script.short_path))
+        contents.append("\"$(rlocation \"{update_script}\")\"".format(update_script = to_rlocation_path(ctx, update_script)))
 
     ctx.actions.write(
         output = updater,
