@@ -78,11 +78,12 @@ files outside of that retain their full workspace relative paths.
 Globs are supported (see rule docstring above).
 """,
     # include_external_repositories
-    "include_external_repositories": """List of external repository names (with glob support) to include in the output directory.
+    "include_external_repositories": """List of canonical external repository names (with glob support) to include in the output directory.
 
-Files from external repositories are only copied into the output directory if
-the external repository they come from matches one of the external repository patterns
-specified or if they are in the same external repository as this target.
+Files from external repositories pass this filter if their repository matches
+one of these patterns or is the same repository as this target.
+`include_external_repositories_from_srcs` adds the repositories of direct
+source targets to the filter.
 
 When copied from an external repository, the file path in the output directory
 defaults to the file's path within the external repository. The external repository
@@ -106,6 +107,13 @@ repository is not included in the output directory path and is considered in sub
 filters and transformations.
 
 Globs are supported (see rule docstring above).
+""",
+    "include_external_repositories_from_srcs": """Also include the external repositories of the targets in `srcs`.
+
+Bazel resolves the source labels to canonical repository names. For example,
+`srcs = ["@vendor//:files"]` includes the repository that `@vendor` resolves to.
+A filegroup contributes its own repository. To include files it re-exports
+from another repository, list that repository in `include_external_repositories`.
 """,
     # include_srcs_packages
     "include_srcs_packages": """List of Bazel packages (with glob support) to include in output directory.
@@ -238,6 +246,9 @@ _copy_to_directory_attr = {
     "include_external_repositories": attr.string_list(
         doc = _copy_to_directory_attr_doc["include_external_repositories"],
     ),
+    "include_external_repositories_from_srcs": attr.bool(
+        doc = _copy_to_directory_attr_doc["include_external_repositories_from_srcs"],
+    ),
     "include_srcs_packages": attr.string_list(
         default = ["**"],
         doc = _copy_to_directory_attr_doc["include_srcs_packages"],
@@ -282,6 +293,15 @@ _copy_to_directory_attr = {
 def _copy_to_directory_impl(ctx):
     copy_to_directory_bin = ctx.toolchains[_COPY_TO_DIRECTORY_TOOLCHAIN].copy_to_directory_info.bin
 
+    include_external_repositories = ctx.attr.include_external_repositories
+    if getattr(ctx.attr, "include_external_repositories_from_srcs", False):
+        src_repositories = {src.label.repo_name: None for src in ctx.attr.srcs}
+        include_external_repositories = include_external_repositories + [
+            repo
+            for repo in src_repositories
+            if repo and repo != ctx.label.repo_name
+        ]
+
     dst = ctx.actions.declare_directory(ctx.attr.out if ctx.attr.out else ctx.attr.name)
 
     copy_to_directory_bin_action(
@@ -293,7 +313,7 @@ def _copy_to_directory_impl(ctx):
         files = ctx.files.srcs,
         targets = [t for t in ctx.attr.srcs if DirectoryPathInfo in t],
         root_paths = ctx.attr.root_paths,
-        include_external_repositories = ctx.attr.include_external_repositories,
+        include_external_repositories = include_external_repositories,
         include_srcs_packages = ctx.attr.include_srcs_packages,
         exclude_srcs_packages = ctx.attr.exclude_srcs_packages,
         include_srcs_patterns = ctx.attr.include_srcs_patterns,

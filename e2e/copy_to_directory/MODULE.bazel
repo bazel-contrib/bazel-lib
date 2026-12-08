@@ -5,3 +5,8 @@ local_path_override(
 )
 
 bazel_dep(name = "bazel_skylib", version = "1.9.2", dev_dependency = True)
+bazel_dep(name = "external_test_repo", dev_dependency = True, repo_name = "renamed_copy_test_repo")
+local_path_override(
+    module_name = "external_test_repo",
+    path = "../../lib/tests/external_test_repo",
+)

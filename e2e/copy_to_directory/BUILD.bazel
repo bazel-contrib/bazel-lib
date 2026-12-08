@@ -101,3 +101,63 @@ diff_test(
     file1 = ":dir3b",
     file2 = ":expected3",
 )
+
+filegroup(
+    name = "reexported_external_file",
+    srcs = ["@bazel_lib//lib:copy_to_directory.bzl"],
+)
+
+_DIRECT_SOURCE_FILES = [
+    ":a",
+    "@renamed_copy_test_repo//:test_c",
+]
+
+_REPOSITORY_FILTER_SRCS = _DIRECT_SOURCE_FILES + [":reexported_external_file"]
+
+copy_to_directory(
+    name = "default_external_repository_filter",
+    srcs = _REPOSITORY_FILTER_SRCS,
+)
+
+diff_test(
+    name = "default_external_repository_filter_test",
+    file1 = ":default_external_repository_filter",
+    file2 = ":expected2",
+)
+
+copy_to_directory(
+    name = "include_external_repositories_from_srcs",
+    srcs = _REPOSITORY_FILTER_SRCS,
+    include_external_repositories_from_srcs = True,
+)
+
+copy_to_directory(
+    name = "expected_direct_source_files",
+    srcs = _DIRECT_SOURCE_FILES,
+    include_external_repositories = ["**"],
+)
+
+diff_test(
+    name = "include_external_repositories_from_srcs_test",
+    file1 = ":include_external_repositories_from_srcs",
+    file2 = ":expected_direct_source_files",
+)
+
+copy_to_directory(
+    name = "include_external_repositories_from_srcs_with_glob",
+    srcs = _REPOSITORY_FILTER_SRCS,
+    include_external_repositories = ["bazel_lib*"],
+    include_external_repositories_from_srcs = True,
+)
+
+copy_to_directory(
+    name = "expected_all_repository_source_files",
+    srcs = _REPOSITORY_FILTER_SRCS,
+    include_external_repositories = ["**"],
+)
+
+diff_test(
+    name = "include_external_repositories_from_srcs_with_glob_test",
+    file1 = ":include_external_repositories_from_srcs_with_glob",
+    file2 = ":expected_all_repository_source_files",
+)
