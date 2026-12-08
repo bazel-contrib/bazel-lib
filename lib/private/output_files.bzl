@@ -1,8 +1,6 @@
 """output_files implementation
 """
 
-load("//lib:utils.bzl", _to_label = "to_label")
-
 def _output_files(ctx):
     files = []
     files_depset = depset()
@@ -71,7 +69,7 @@ def make_output_files(name, target, paths, **kwargs):
         paths = paths,
         **kwargs
     )
-    return _to_label(name)
+    return native.package_relative_label(name)
 
 def _find_short_path_in_files_list(files_list, short_path):
     """Helper function find a file in a DefaultInfo by short path
