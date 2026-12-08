@@ -2,8 +2,6 @@
 with a path nested within that directory
 """
 
-load("//lib:utils.bzl", _to_label = "to_label")
-
 DirectoryPathInfo = provider(
     doc = "Joins a label pointing to a TreeArtifact with a path nested within that directory.",
     fields = {
@@ -55,7 +53,7 @@ def make_directory_path(name, directory, path, **kwargs):
         path = path,
         **kwargs
     )
-    return _to_label(name)
+    return native.package_relative_label(name)
 
 def make_directory_paths(name, dict, **kwargs):
     """Helper function to convert a dict of directory to path mappings to directory_path targets and labels.
