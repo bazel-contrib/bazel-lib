@@ -1,6 +1,7 @@
 load("@bazel_lib//lib:diff_test.bzl", "diff_test")
 load("@bazel_skylib//rules:native_binary.bzl", "native_test")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
 # Create two simple files to compare
 write_file(
@@ -34,4 +35,34 @@ native_test(
     src = "//lib/tests/check_newlines",
     args = ["$(rlocationpath :gen_script)"],
     data = [":gen_script"],
+)
+
+write_file(
+    name = "gen_file3",
+    out = "file3.txt",
+    content = ["different"],
+)
+
+# A failure_message with shell metacharacters must be printed literally, not executed
+diff_test(
+    name = "failing_script",
+    failure_message = "`echo backtick` $(echo subst) $HOME \"dq\" 'sq' \\n",
+    file1 = ":file1.txt",
+    file2 = ":file3.txt",
+    tags = ["manual"],
+)
+
+sh_test(
+    name = "failure_message_test",
+    srcs = ["failure_message_test.sh"],
+    args = ["$(rootpath :failing_script)"],
+    data = [
+        ":failing_script",
+        ":file1.txt",
+        ":file3.txt",
+    ],
+    target_compatible_with = select({
+        "@platforms//os:windows": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
 )
