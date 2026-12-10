@@ -5,7 +5,6 @@ load("//lib:windows_utils.bzl", "BATCH_RLOCATION_FUNCTION")
 load(":diff_test.bzl", _diff_test = "diff_test")
 load(":directory_path.bzl", "DirectoryPathInfo")
 load(":fail_with_message_test.bzl", "fail_with_message_test")
-load(":utils.bzl", "utils")
 
 WriteSourceFileInfo = provider(
     "Provider for write_source_file targets",
@@ -93,13 +92,9 @@ def write_source_file(
             fail("out_file must be specified if in_file is set")
 
     if out_file:
-        out_file = utils.to_label(out_file)
+        out_file = native.package_relative_label(out_file)
 
-        if utils.is_external_label(out_file):
-            msg = "out file {} must be in the user workspace".format(out_file)
-            fail(msg)
-
-        if check_that_out_file_exists and out_file.package != native.package_name():
+        if check_that_out_file_exists and (out_file.repo_name != native.repo_name() or out_file.package != native.package_name()):
             msg = "out file {} (in package '{}') must be a source file within the target's package: '{}'; set check_that_out_file_exists to False to work-around this requirement".format(out_file, out_file.package, native.package_name())
             fail(msg)
 
@@ -120,7 +115,7 @@ def write_source_file(
     test_target_name = "%s_test" % name
 
     update_target_string = "//%s:%s" % (native.package_name(), name)
-    suggested_update_target_string = str(utils.to_label(suggested_update_target)) if suggested_update_target else None
+    suggested_update_target_string = str(native.package_relative_label(suggested_update_target)) if suggested_update_target else None
 
     if out_file_missing:
         if suggested_update_target == None:

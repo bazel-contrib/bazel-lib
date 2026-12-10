@@ -45,6 +45,16 @@ def _propagate_well_known_tags(tags = []):
 def _to_label(param):
     """Converts a string to a Label. If Label is supplied, the same label is returned.
 
+    This function is deprecated. Please consider using one of the
+    following constructs instead:
+
+    - Label(), for parsing labels relative to the current .bzl file.
+    - native.package_relative_label(), for parsing labels relative to
+      the BUILD.bazel file that is being processed.
+    - macro() in combination with attr.label(), for constructing macros
+      that when invoked from BUILD.bazel files will automatically
+      convert string arguments to labels.
+
     Args:
         param: a string representing a label or a Label
 
