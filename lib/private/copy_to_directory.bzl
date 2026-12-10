@@ -84,6 +84,14 @@ Files from external repositories are only copied into the output directory if
 the external repository they come from matches one of the external repository patterns
 specified or if they are in the same external repository as this target.
 
+Patterns are matched against canonical repository names. On Bazel 9 and later, a
+pattern without glob characters is also resolved as an apparent repository name visible
+from this target's package (`external_repo` names `@external_repo`, whose canonical name
+under bzlmod is such as `external_repo+`), so `["external_repo"]` includes files from
+`@external_repo` under both WORKSPACE and bzlmod. A glob pattern only matches canonical
+names. On earlier Bazel versions, use the canonical name or a glob such as
+`["external_repo?"]` under bzlmod.
+
 When copied from an external repository, the file path in the output directory
 defaults to the file's path within the external repository. The external repository
 name is _not_ included in that path.
@@ -327,6 +335,47 @@ def _expand_src_packages_patterns(patterns, package):
             result.append(pattern)
     return result
 
+_APPARENT_REPO_NAME_START = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+_APPARENT_REPO_NAME_CHARS = _APPARENT_REPO_NAME_START + "0123456789_.-"
+
+def _is_apparent_repo_name(pattern):
+    if not pattern or pattern[0] not in _APPARENT_REPO_NAME_START:
+        return False
+    for c in pattern.elems():
+        if c not in _APPARENT_REPO_NAME_CHARS:
+            return False
+    return True
+
+def _with_canonical_repo_names(ctx, patterns):
+    """Adds the canonical name of each repository a pattern names.
+
+    The tool matches patterns against the canonical repository names of the
+    files. A pattern that is a plain repository name, such as `foo`, is also
+    resolved as `@foo` through the repository mapping of this target's package,
+    and the canonical name of that repository (such as `foo+`) is added.
+    Patterns with glob or other characters, and names that are not visible from
+    the package, are matched as written.
+
+    This needs ctx.package_relative_label (Bazel 9 and later). On earlier
+    versions the patterns are returned unchanged.
+    """
+    if not hasattr(ctx, "package_relative_label"):
+        return patterns
+    result = list(patterns)
+    for pattern in patterns:
+        if not _is_apparent_repo_name(pattern):
+            continue
+        label = ctx.package_relative_label("@{}//:BUILD".format(pattern))
+
+        # A name that the package cannot see gives an invalid label such as
+        # "@@[unknown repo 'foo' requested from @@]//:BUILD".
+        if str(label).startswith("@@["):
+            continue
+        canonical = label.repo_name
+        if canonical and canonical not in result:
+            result.append(canonical)
+    return result
+
 def copy_to_directory_bin_action(
         ctx,
         name,
@@ -461,7 +510,10 @@ def copy_to_directory_bin_action(
     args.add("--verbose", verbose)
     args.add("--replace_prefixes", json.encode(replace_prefixes))
     args.add_all(root_paths, before_each = "--root_paths")
-    args.add_all(include_external_repositories, before_each = "--include_external_repositories")
+    args.add_all(
+        _with_canonical_repo_names(ctx, include_external_repositories),
+        before_each = "--include_external_repositories",
+    )
     args.add_all(include_srcs_packages, before_each = "--include_srcs_packages")
     args.add_all(exclude_srcs_packages, before_each = "--exclude_srcs_packages")
     args.add_all(include_srcs_patterns, before_each = "--include_srcs_patterns")
