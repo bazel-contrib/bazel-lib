@@ -145,12 +145,13 @@ func listFlag(flags *flag.FlagSet, p *[]string, name, usage string) {
 // apparentRepoName guesses the name a module would use for the external
 // repository with the given canonical name under bzlmod, so that
 // include_external_repositories can match "foo" for the canonical "foo+".
-// Bazel 8 separates the parts of a canonical name with "+", and Bazel 6 and 7
+// Bazel does not pass the repository mapping to the action, so this reads the
+// canonical name. Bazel 8 separates its parts with "+", and Bazel 6 and 7
 // with "~":
 //
-//   - "foo+", "foo~" and "foo~1.2.3" (a module's repository) give "foo"
-//   - "foo+ext+bar", "+ext+bar" and "_main~ext~bar" (a repository made by a
-//     module extension or a use_repo_rule) give "bar"
+//   - "foo+", "foo~" and "foo+1.2.3" (a module's repository) give "foo"
+//   - "foo++ext+bar", "+_repo_rules+bar" and "foo~~ext~bar" (a repository
+//     made by a module extension or a use_repo_rule) give "bar"
 //
 // A WORKSPACE repository name has no separator and comes back unchanged.
 func apparentRepoName(canonical string) string {

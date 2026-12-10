@@ -204,17 +204,31 @@ func TestIncludeExternalRepositories(t *testing.T) {
 	}{
 		// bzlmod canonical names, matched by the name the module uses
 		{"bazel 8 module", "external_test_repo+", []string{"external_test_repo"}, true},
+		{"bazel 8 module with multiple_version_override", "external_test_repo+1.2.3", []string{"external_test_repo"}, true},
 		{"bazel 7 module", "external_test_repo~", []string{"external_test_repo"}, true},
 		{"bazel 6 module", "external_test_repo~1.2.3", []string{"external_test_repo"}, true},
-		{"bazel 8 extension", "rules_foo+ext+external_test_repo", []string{"external_test_repo"}, true},
-		{"bazel 8 root extension", "+_repo_rules+external_test_repo", []string{"external_*"}, true},
-		{"bazel 7 extension", "_main~ext~external_test_repo", []string{"external_test_repo"}, true},
+		{"bazel 8 extension", "rules_foo++ext+external_test_repo", []string{"external_test_repo"}, true},
+		{"bazel 8 extension of a versioned module", "rules_foo+1.2.3+ext+external_test_repo", []string{"external_test_repo"}, true},
+		{"bazel 8 extension, short form", "platforms+host_platform+external_test_repo", []string{"external_test_repo"}, true},
+		{"bazel 8 root extension", "+ext+external_test_repo", []string{"external_test_repo"}, true},
+		{"bazel 8 use_repo_rule", "+_repo_rules+external_test_repo", []string{"external_*"}, true},
+		{"bazel 7.1 extension", "rules_foo~~ext~external_test_repo", []string{"external_test_repo"}, true},
+		{"bazel 7.0 extension", "rules_foo~1.2.3~ext~external_test_repo", []string{"external_test_repo"}, true},
+		{"bazel 7 root extension", "_main~ext~external_test_repo", []string{"external_test_repo"}, true},
 		// canonical names still match as before
 		{"canonical glob", "external_test_repo+", []string{"external_test_repo?"}, true},
+		{"canonical extension name", "rules_foo++ext+external_test_repo", []string{"rules_foo++ext+external_test_repo"}, true},
+		{"canonical prefix glob", "rules_foo++ext+external_test_repo", []string{"rules_foo*"}, true},
 		{"workspace repo", "external_test_repo", []string{"external_test_repo"}, true},
 		// other repositories stay out
 		{"other module", "other_repo+", []string{"external_test_repo"}, false},
-		{"extension name is not the repo", "rules_foo+external_test_repo+bar", []string{"external_test_repo"}, false},
+		{"other workspace repo", "other_repo", []string{"external_test_repo"}, false},
+		{"longer module name", "external_test_repo_2+", []string{"external_test_repo"}, false},
+		{"module that owns the extension", "external_test_repo++ext+bar", []string{"external_test_repo"}, false},
+		{"extension name", "rules_foo++external_test_repo+bar", []string{"external_test_repo"}, false},
+		{"version is not a name", "rules_foo+1.2.3", []string{"1.2.3"}, false},
+		{"canonical name of another extension's repo", "rules_bar++ext+external_test_repo", []string{"rules_foo++ext+external_test_repo"}, false},
+		{"empty parts", "+", []string{"external_test_repo"}, false},
 		{"no globs", "external_test_repo+", nil, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

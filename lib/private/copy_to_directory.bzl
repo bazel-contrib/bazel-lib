@@ -84,10 +84,13 @@ Files from external repositories are only copied into the output directory if
 the external repository they come from matches one of the external repository patterns
 specified or if they are in the same external repository as this target.
 
-Under bzlmod, a pattern is matched against both the canonical repository name
-(such as `external_repo+` or `rules_foo+ext+external_repo`) and the name a module
-uses for that repository (`external_repo`), so `["external_repo"]` includes files
-from `@external_repo` under both WORKSPACE and bzlmod.
+Under bzlmod, a pattern is matched against the canonical repository name
+(such as `external_repo+` or `rules_foo++ext+external_repo`) and, if that does not
+match, against the repository's own name taken from it (`external_repo`), so
+`["external_repo"]` includes files from `@external_repo` under both WORKSPACE and bzlmod.
+That name is the module name or the name given by the module extension, not a
+`repo_name` alias from `bazel_dep` or `use_repo`. Repositories of the same name made by
+different module extensions all match it; use the canonical name to pick one.
 
 When copied from an external repository, the file path in the output directory
 defaults to the file's path within the external repository. The external repository
