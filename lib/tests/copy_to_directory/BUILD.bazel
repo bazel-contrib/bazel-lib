@@ -67,7 +67,7 @@ diff_test(
 copy_to_directory(
     name = "case_2",
     srcs = case_srcs,
-    include_external_repositories = ["external_test_repo?"],
+    include_external_repositories = ["external_test_repo"],
     replace_prefixes = {
         # merge a, b, c, d into a new/abcd dest folder
         "a": "new/abcd",
@@ -96,7 +96,7 @@ diff_test(
 copy_to_directory(
     name = "case_3",
     srcs = case_srcs,
-    include_external_repositories = ["external_test_repo?"],
+    include_external_repositories = ["external_test_repo"],
     root_paths = [],
     verbose = True,
 )
@@ -111,7 +111,7 @@ diff_test(
 copy_to_directory(
     name = "case_4",
     srcs = case_srcs,
-    include_external_repositories = ["external_test_repo?"],
+    include_external_repositories = ["external_test_repo"],
     replace_prefixes = {
         # strip lib/tests from paths
         "lib/tests/": "",
@@ -132,7 +132,7 @@ diff_test(
 copy_to_directory(
     name = "case_5",
     srcs = case_srcs,
-    include_external_repositories = ["external_test_repo?"],
+    include_external_repositories = ["external_test_repo"],
     root_paths = [
         package_name(),
         "%s/e" % package_name(),
@@ -150,7 +150,7 @@ diff_test(
 copy_to_directory(
     name = "case_6",
     srcs = case_srcs,
-    include_external_repositories = ["external_test_repo?"],
+    include_external_repositories = ["external_test_repo"],
     target_compatible_with = select({
         "@bazel_lib//lib:enable_runfiles": [],
         "//conditions:default": ["@platforms//:incompatible"],
@@ -221,7 +221,7 @@ copy_to_directory(
             "@external_test_repo//:test_b": "test_b",
         },
     ),
-    include_external_repositories = ["external_test_repo?"],
+    include_external_repositories = ["external_test_repo"],
     replace_prefixes = {
         # merge a, b, c, d into a new/abcd dest folder
         "a/a": "new/abcd/a",

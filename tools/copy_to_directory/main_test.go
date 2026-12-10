@@ -195,6 +195,68 @@ func TestParamsFile(t *testing.T) {
 	}
 }
 
+func TestIncludeExternalRepositories(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		workspace string
+		globs     []string
+		want      bool
+	}{
+		// bzlmod canonical names, matched by the name the module uses
+		{"bazel 8 module", "external_test_repo+", []string{"external_test_repo"}, true},
+		{"bazel 7 module", "external_test_repo~", []string{"external_test_repo"}, true},
+		{"bazel 6 module", "external_test_repo~1.2.3", []string{"external_test_repo"}, true},
+		{"bazel 8 extension", "rules_foo+ext+external_test_repo", []string{"external_test_repo"}, true},
+		{"bazel 8 root extension", "+_repo_rules+external_test_repo", []string{"external_*"}, true},
+		{"bazel 7 extension", "_main~ext~external_test_repo", []string{"external_test_repo"}, true},
+		// canonical names still match as before
+		{"canonical glob", "external_test_repo+", []string{"external_test_repo?"}, true},
+		{"workspace repo", "external_test_repo", []string{"external_test_repo"}, true},
+		// other repositories stay out
+		{"other module", "other_repo+", []string{"external_test_repo"}, false},
+		{"extension name is not the repo", "rules_foo+external_test_repo+bar", []string{"external_test_repo"}, false},
+		{"no globs", "external_test_repo+", nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			src := filepath.Join(root, "test_a")
+			if err := os.WriteFile(src, []byte("a"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			file, err := json.Marshal(map[string]any{
+				"path":           src,
+				"short_path":     "../" + tc.workspace + "/test_a",
+				"workspace_path": "test_a",
+				"package":        "",
+				"workspace":      tc.workspace,
+				"is_source":      true,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			dst := filepath.Join(root, "out")
+			args := []string{
+				"--workspace", "",
+				"--dst", dst,
+				"--hardlink", "off",
+				"--include_srcs_packages", "**",
+				"--include_srcs_patterns", "**",
+			}
+			for _, g := range tc.globs {
+				args = append(args, "--include_external_repositories", g)
+			}
+			args = append(args, "--file", string(file))
+			if output, err := runCopy(t, root, args...); err != nil {
+				t.Fatalf("copy_to_directory: %v\n%s", err, output)
+			}
+			_, err = os.Stat(filepath.Join(dst, "test_a"))
+			if got := err == nil; got != tc.want {
+				t.Errorf("copied test_a from %q with %q = %v, want %v (%v)", tc.workspace, tc.globs, got, tc.want, err)
+			}
+		})
+	}
+}
+
 func TestInvalidParams(t *testing.T) {
 	for _, tc := range []struct {
 		name string
