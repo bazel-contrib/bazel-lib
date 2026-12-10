@@ -142,34 +142,6 @@ func listFlag(flags *flag.FlagSet, p *[]string, name, usage string) {
 	})
 }
 
-// apparentRepoName guesses the name a module would use for the external
-// repository with the given canonical name under bzlmod, so that
-// include_external_repositories can match "foo" for the canonical "foo+".
-// Bazel does not pass the repository mapping to the action, so this reads the
-// canonical name. Bazel 8 separates its parts with "+", and Bazel 6 and 7
-// with "~":
-//
-//   - "foo+", "foo~" and "foo+1.2.3" (a module's repository) give "foo"
-//   - "foo++ext+bar", "+_repo_rules+bar" and "foo~~ext~bar" (a repository
-//     made by a module extension or a use_repo_rule) give "bar"
-//
-// A WORKSPACE repository name has no separator and comes back unchanged.
-func apparentRepoName(canonical string) string {
-	sep := "+"
-	if !strings.Contains(canonical, sep) {
-		sep = "~"
-	}
-	parts := strings.Split(canonical, sep)
-	switch len(parts) {
-	case 1:
-		return canonical
-	case 2:
-		return parts[0]
-	default:
-		return parts[len(parts)-1]
-	}
-}
-
 func anyGlobsMatch(globs []string, test string) (bool, error) {
 	for _, g := range globs {
 		match, err := doublestar.Match(g, test)
@@ -327,14 +299,6 @@ func (w *walker) calculateOutputPath(cfg *config, file fileInfo) (string, error)
 		match, err := anyGlobsMatch(cfg.IncludeExternalRepositories, file.Workspace)
 		if err != nil {
 			return "", err
-		}
-		if !match {
-			if apparent := apparentRepoName(file.Workspace); apparent != file.Workspace {
-				match, err = anyGlobsMatch(cfg.IncludeExternalRepositories, apparent)
-				if err != nil {
-					return "", err
-				}
-			}
 		}
 		if !match {
 			return "", nil // external workspace is not included
