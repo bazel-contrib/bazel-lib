@@ -63,6 +63,11 @@ def _diff_test_impl(ctx):
         msg = "diff_test comparing the same file %s" % file1
         fail(msg)
 
+    # A file generated with the same name as a source file in its package has that file's runfiles
+    # path, so both resolve to one runfiles entry and the test would compare a file with itself.
+    if file1_path == file2_path:
+        fail("diff_test: file1 (%s) and file2 (%s) have the same runfiles path %s, so the test would compare one file with itself" % (file1, file2, file1_path))
+
     if is_windows:
         test_suffix = "-test.bat"
         template = ctx.file._diff_test_tmpl_bat
