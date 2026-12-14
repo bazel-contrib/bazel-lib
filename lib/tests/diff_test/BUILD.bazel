@@ -2,6 +2,7 @@ load("@bazel_lib//lib:diff_test.bzl", "diff_test")
 load("@bazel_skylib//rules:native_binary.bzl", "native_test")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load(":same_runfiles_path.bzl", "generated_as", "same_runfiles_path_test")
 
 # Create two simple files to compare
 write_file(
@@ -65,4 +66,24 @@ sh_test(
         "@platforms//os:windows": ["@platforms//:incompatible"],
         "//conditions:default": [],
     }),
+)
+
+# A file generated with a source file's name has that file's runfiles path, so a diff_test of the two
+# would compare one file with itself and always pass; diff_test must refuse it at analysis.
+generated_as(
+    name = "generated_same",
+    file_name = "same.txt",
+    tags = ["manual"],
+)
+
+diff_test(
+    name = "same_runfiles_path",
+    file1 = ":generated_same",
+    file2 = "same.txt",
+    tags = ["manual"],
+)
+
+same_runfiles_path_test(
+    name = "same_runfiles_path_test",
+    target_under_test = ":same_runfiles_path",
 )
