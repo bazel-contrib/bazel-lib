@@ -2,6 +2,12 @@
 
 Read more about the philosophy of writing to the source tree: <https://blog.aspect.build/bazel-can-write-to-the-source-folder>
 
+For most use cases, prefer [diff.bzl's `sync_source_file`](https://github.com/kormide/diff.bzl)
+instead of `write_source_files`. It verifies generated content with build validation actions,
+so stale files fail `bazel build` rather than waiting for separate `diff_test` actions during
+`bazel test`. This provides earlier feedback and avoids extra test actions. See diff.bzl's
+documentation for its platform support and update semantics before migrating.
+
 ## Usage
 
 ```starlark
