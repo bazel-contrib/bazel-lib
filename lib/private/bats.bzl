@@ -75,6 +75,9 @@ def _bats_test_impl(ctx):
     runfiles = ctx.runfiles(ctx.files.srcs + ctx.files.data + [bash_launcher])
     runfiles = runfiles.merge(toolchain.default.default_runfiles)
     runfiles = runfiles.merge(ctx.attr._runfiles.default_runfiles)
+    sh_toolchain = ctx.toolchains["@bazel_tools//tools/sh:toolchain_type"]
+    if is_windows and getattr(sh_toolchain, "shell", None):
+        runfiles = runfiles.merge(sh_toolchain.shell_runfiles)
 
     return DefaultInfo(
         executable = launcher,
