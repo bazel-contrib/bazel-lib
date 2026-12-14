@@ -31,6 +31,7 @@ rem        file.
 :: Start of rlocation
 goto :rlocation_end
 :rlocation
+set "abs_path="
 if "%~2" equ "" (
   echo>&2 ERROR: Expected two arguments for rlocation function.
   exit 1
@@ -71,6 +72,8 @@ def create_windows_native_launcher_script(ctx, shell_script):
     """Create a Windows Batch file to launch the given shell script.
 
     The rule should specify @bazel_tools//tools/sh:toolchain_type as a required toolchain.
+    When the toolchain has a `shell` file, the launcher runs it from runfiles, so the rule
+    must merge the toolchain's `shell_runfiles` into its runfiles.
 
     Args:
         ctx: Rule context
@@ -83,6 +86,12 @@ def create_windows_native_launcher_script(ctx, shell_script):
     if name.endswith(".sh"):
         name = name[:-3]
     win_launcher = ctx.actions.declare_file(name + ".bat", sibling = shell_script)
+    sh_toolchain = ctx.toolchains["@bazel_tools//tools/sh:toolchain_type"]
+    shell = getattr(sh_toolchain, "shell", None)
+    if shell:
+        bash_bin = 'call :rlocation "{}" bash_bin'.format(paths.to_rlocation_path(ctx, shell))
+    else:
+        bash_bin = 'set "bash_bin={}"'.format(sh_toolchain.path)
     ctx.actions.write(
         output = win_launcher,
         content = r"""@echo off
@@ -90,8 +99,9 @@ SETLOCAL ENABLEEXTENSIONS
 SETLOCAL ENABLEDELAYEDEXPANSION
 set RUNFILES_MANIFEST_ONLY=1
 {rlocation_function}
+{bash_bin}
 call :rlocation "{sh_script}" run_script
-for %%a in ("{bash_bin}") do set "bash_bin_dir=%%~dpa"
+for %%a in ("!bash_bin!") do set "bash_bin_dir=%%~dpa"
 set PATH=%bash_bin_dir%;%PATH%
 set args=%*
 rem Escape \ and * in args before passing it with double quote
@@ -99,9 +109,9 @@ if defined args (
   set args=!args:\=\\\\!
   set args=!args:"=\"!
 )
-"{bash_bin}" -c "!run_script! !args!"
+"!bash_bin!" -c "!run_script! !args!"
 """.format(
-            bash_bin = ctx.toolchains["@bazel_tools//tools/sh:toolchain_type"].path,
+            bash_bin = bash_bin,
             sh_script = paths.to_rlocation_path(ctx, shell_script),
             rlocation_function = BATCH_RLOCATION_FUNCTION,
         ),
