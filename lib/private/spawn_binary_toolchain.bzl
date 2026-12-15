@@ -8,13 +8,13 @@ load("//tools:version.bzl", "VERSION")
 SPAWN_BINARY_PLATFORMS = {
     "darwin_amd64": struct(
         compatible_with = [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
             "@platforms//cpu:x86_64",
         ],
     ),
     "darwin_arm64": struct(
         compatible_with = [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
             "@platforms//cpu:aarch64",
         ],
     ),
@@ -51,7 +51,7 @@ SPAWN_BINARY_PLATFORMS = {
     "windows_arm64": struct(
         compatible_with = [
             "@platforms//os:windows",
-            "@platforms//cpu:arm64",
+            "@platforms//cpu:aarch64",
         ],
     ),
 }
