@@ -8,13 +8,13 @@ load("//tools:version.bzl", "VERSION")
 EXPAND_TEMPLATE_PLATFORMS = {
     "darwin_amd64": struct(
         compatible_with = [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
             "@platforms//cpu:x86_64",
         ],
     ),
     "darwin_arm64": struct(
         compatible_with = [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
             "@platforms//cpu:aarch64",
         ],
     ),
@@ -51,7 +51,7 @@ EXPAND_TEMPLATE_PLATFORMS = {
     "windows_arm64": struct(
         compatible_with = [
             "@platforms//os:windows",
-            "@platforms//cpu:arm64",
+            "@platforms//cpu:aarch64",
         ],
     ),
 }
@@ -138,7 +138,7 @@ toolchain(
     name = "{platform}_toolchain",
     exec_compatible_with = {compatible_with},
     toolchain = "@{user_repository_name}_{platform}//:expand_template_toolchain",
-    toolchain_type = "@aspect_bazel_lib//lib:expand_template_toolchain_type",
+    toolchain_type = "@bazel_lib//lib:expand_template_toolchain_type",
 )
 """.format(
             platform = platform,

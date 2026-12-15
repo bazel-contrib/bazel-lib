@@ -187,7 +187,7 @@ toolchain(
     name = "{platform}_toolchain",
     exec_compatible_with = {compatible_with},
     toolchain = "@{user_repository_name}_{platform}//:bsdtar_toolchain",
-    toolchain_type = "@aspect_bazel_lib//lib:tar_toolchain_type",
+    toolchain_type = "@tar.bzl//tar/toolchain:type",
 )
 """.format(
             platform = platform,

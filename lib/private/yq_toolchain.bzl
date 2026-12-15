@@ -6,13 +6,13 @@ load(":repo_utils.bzl", "repo_utils")
 YQ_PLATFORMS = {
     "darwin_amd64": struct(
         compatible_with = [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
             "@platforms//cpu:x86_64",
         ],
     ),
     "darwin_arm64": struct(
         compatible_with = [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
             "@platforms//cpu:aarch64",
         ],
     ),

@@ -12,6 +12,7 @@ load(":glob_match_test.bzl", "glob_match_test_suite")
 load(":lists_test.bzl", "lists_test_suite")
 load(":paths_test.bzl", "paths_test_suite")
 load(":strings_tests.bzl", "strings_test_suite")
+load(":toolchain_platforms_test.bzl", "toolchain_platforms_test_suite")
 load(":utils_test.bzl", "utils_test_suite")
 
 exports_files(["a.js"])
@@ -35,6 +36,8 @@ base64_test_suite()
 strings_test_suite()
 
 lists_test_suite()
+
+toolchain_platforms_test_suite()
 
 write_file(
     name = "gen_template",

@@ -7,14 +7,14 @@ JQ_PLATFORMS = {
     "darwin_amd64": struct(
         release_platform = "macos-amd64",
         compatible_with = [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
             "@platforms//cpu:x86_64",
         ],
     ),
     "darwin_arm64": struct(
         release_platform = "macos-arm64",
         compatible_with = [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
             "@platforms//cpu:aarch64",
         ],
     ),
