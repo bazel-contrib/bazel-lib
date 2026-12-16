@@ -110,10 +110,7 @@ def _arch(rctx):
         else:
             arch = "amd64"
     else:
-        result = rctx.execute(["uname", "-m"])
-        if result.return_code != 0:
-            fail("uname execution failed: %s" % result.stderr.strip())
-        arch = result.stdout.strip()
+        arch = _execute_checked(rctx, ["uname", "-m"], failure_message = "uname execution failed: {{STDERR}}").stdout.strip()
 
     aliases = {
         "x86_64": "amd64",
@@ -153,6 +150,37 @@ def _platform(rctx):
     arch = _arch(rctx)
     return "%s_%s" % (os, arch)
 
+def _execute_checked(rctx, arguments, failure_message = "{{ARGUMENTS}} failed with exit code {{RETURN_CODE}}: {{STDERR}}", **kwargs):
+    """Executes a command, failing if it exits with a non-zero code
+
+    Args:
+        rctx: rctx
+        arguments: the command and its arguments, as for `rctx.execute`
+        failure_message: text to fail with when the command exits with a non-zero code.
+
+            Substitutions are performed on the failure message, with the following substitutions being available:
+
+            `{{ARGUMENTS}}`: The command and its arguments, separated by spaces.
+
+            `{{RETURN_CODE}}`: The exit code of the command.
+
+            `{{STDOUT}}`: The standard output of the command, stripped.
+
+            `{{STDERR}}`: The standard error of the command, stripped.
+        **kwargs: forwarded to `rctx.execute`, e.g. `environment`, `timeout` or `working_directory`
+
+    Returns:
+        The result of `rctx.execute`, whose `return_code` is 0
+    """
+    result = rctx.execute(arguments, **kwargs)
+    if result.return_code != 0:
+        fail(failure_message
+            .replace("{{RETURN_CODE}}", str(result.return_code))
+            .replace("{{STDOUT}}", result.stdout.strip())
+            .replace("{{STDERR}}", result.stderr.strip())
+            .replace("{{ARGUMENTS}}", " ".join([str(argument) for argument in arguments])))
+    return result
+
 repo_utils = struct(
     is_darwin = _is_darwin,
     is_linux = _is_linux,
@@ -162,4 +190,5 @@ repo_utils = struct(
     os = _os,
     arch = _arch,
     platform = _platform,
+    execute_checked = _execute_checked,
 )
