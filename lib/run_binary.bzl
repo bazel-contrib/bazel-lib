@@ -6,6 +6,8 @@ This fork of bazel-skylib's run_binary adds directory output support and better 
 load(
     "//lib/private:run_binary.bzl",
     _run_binary = "run_binary",
+    _run_binary_lib = "run_binary_lib",
 )
 
 run_binary = _run_binary
+run_binary_lib = _run_binary_lib
