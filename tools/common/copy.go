@@ -58,6 +58,7 @@ func Copy(opts CopyOpts) {
 	}
 	err := CloneFile(opts.src, opts.dst)
 	if err == nil {
+		preserveMode(opts)
 		return
 	}
 
@@ -72,6 +73,7 @@ func Copy(opts CopyOpts) {
 	if err != nil {
 		log.Fatal(err)
 	}
+	preserveMode(opts)
 
 	if opts.preserveMTime {
 		accessTime := time.Now()
@@ -79,6 +81,16 @@ func Copy(opts CopyOpts) {
 		if err != nil {
 			log.Fatal(err)
 		}
+	}
+}
+
+// preserveMode gives a copied or cloned file the permission bits of its source,
+// as a hardlink and macOS clonefile(2) already do. Without it the copy gets the
+// os.Create default (0666 &^ umask) and loses its executable bits, which Bazel
+// then reports to remote caches and executors.
+func preserveMode(opts CopyOpts) {
+	if err := os.Chmod(opts.dst, opts.srcInfo.Mode().Perm()); err != nil {
+		log.Fatal(err)
 	}
 }
 
