@@ -81,3 +81,13 @@ else
     fail "files \"{file1}\" and \"{file2}\" differ. $FAIL_MSG"
   fi
 fi
+# Write the passing report too: without one, Bazel generates a report from the
+# test log after the test has run, as a second spawn (generate-xml.sh).
+cat <<EOF >"${XML_OUTPUT_FILE:-/dev/null}"
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="$(escape "{name}")" tests="1" failures="0">
+  <testsuite name="$(escape "{name}")" tests="1" failures="0" id="0">
+    <testcase name="$(escape "{name}")" assertions="1" status="passed"></testcase>
+  </testsuite>
+</testsuites>
+EOF

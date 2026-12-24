@@ -66,3 +66,19 @@ sh_test(
         "//conditions:default": [],
     }),
 )
+
+# A passing diff_test writes a passing JUnit XML, so Bazel need not generate one
+sh_test(
+    name = "pass_report_test",
+    srcs = ["pass_report_test.sh"],
+    args = ["$(rootpath :gen_script)"],
+    data = [
+        ":file1.txt",
+        ":file2.txt",
+        ":gen_script",
+    ],
+    target_compatible_with = select({
+        "@platforms//os:windows": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+)
