@@ -24,7 +24,6 @@ command (fc.exe) on Windows (no Bash is required).
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@bazel_skylib//lib:types.bzl", "types")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
-load("//lib:paths.bzl", "to_rlocation_path")
 load("//lib:windows_utils.bzl", "BATCH_RLOCATION_FUNCTION")
 load(":directory_path.bzl", "DirectoryPathInfo")
 
@@ -40,49 +39,42 @@ def _diff_test_impl(ctx):
     file1_sub_path = ""
     if DirectoryPathInfo in ctx.attr.file1:
         file1 = ctx.attr.file1[DirectoryPathInfo].directory
-        file1_path = "/".join([_runfiles_path(file1), ctx.attr.file1[DirectoryPathInfo].path])
         file1_sub_path = ctx.attr.file1[DirectoryPathInfo].path
     else:
         if len(ctx.files.file1) != 1:
             fail("file1 must be a single file or a target that provides a DirectoryPathInfo")
         file1 = ctx.files.file1[0]
-        file1_path = _runfiles_path(file1)
 
     file2_sub_path = ""
     if DirectoryPathInfo in ctx.attr.file2:
         file2 = ctx.attr.file2[DirectoryPathInfo].directory
-        file2_path = "/".join([_runfiles_path(file2), ctx.attr.file2[DirectoryPathInfo].path])
         file2_sub_path = ctx.attr.file2[DirectoryPathInfo].path
     else:
         if len(ctx.files.file2) != 1:
             fail("file2 must be a single file or a target that provides a DirectoryPathInfo")
         file2 = ctx.files.file2[0]
-        file2_path = _runfiles_path(file2)
 
     if file1 == file2:
         msg = "diff_test comparing the same file %s" % file1
         fail(msg)
 
-    # A file generated with the same name as a source file in its package has that file's runfiles
-    # path, so both would resolve to one runfiles entry and the test would compare a file with
-    # itself. Give file2 a path of its own.
-    file2_rlocation_path = to_rlocation_path(ctx, file2)
-    file2_runfiles = ctx.runfiles(files = [file2])
-    if file1.short_path == file2.short_path:
-        file2_link = "/".join([ctx.label.package, ctx.label.name + ".file2", file2.basename]).lstrip("/")
-        file2_path = "/".join([file2_link, file2_sub_path]) if file2_sub_path else file2_link
-        file2_rlocation_path = "/".join([ctx.workspace_name, file2_link])
-        file2_runfiles = ctx.runfiles(symlinks = {file2_link: file2})
+    # Give each file a runfiles path of its own: a generated file and a source file can share one, and
+    # the test would then compare a file with itself.
+    link_prefix = (ctx.label.package + "/" + ctx.label.name).lstrip("/")
+    file1_link = link_prefix + ".file1/" + _runfiles_path(file1)
+    file2_link = link_prefix + ".file2/" + _runfiles_path(file2)
 
     if is_windows:
         test_suffix = "-test.bat"
         template = ctx.file._diff_test_tmpl_bat
-        file1_path = to_rlocation_path(ctx, file1)
-        file2_path = file2_rlocation_path
+        file1_path = ctx.workspace_name + "/" + file1_link
+        file2_path = ctx.workspace_name + "/" + file2_link
         fail_msg = "\r\n".join(["@echo" + (" " + line if line.strip() != "" else ".") for line in ctx.attr.failure_message[:-1].splitlines()])
     else:
         test_suffix = "-test.sh"
         template = ctx.file._diff_test_tmpl_sh
+        file1_path = "/".join([file1_link, file1_sub_path]) if file1_sub_path else file1_link
+        file2_path = "/".join([file2_link, file2_sub_path]) if file2_sub_path else file2_link
         fail_msg = shell.quote(ctx.attr.failure_message)
 
     test_bin = ctx.actions.declare_file(ctx.label.name + test_suffix)
@@ -109,7 +101,10 @@ def _diff_test_impl(ctx):
     return DefaultInfo(
         executable = test_bin,
         files = depset(direct = [test_bin]),
-        runfiles = ctx.runfiles(files = [test_bin, file1]).merge(file2_runfiles),
+        runfiles = ctx.runfiles(
+            files = [test_bin],
+            symlinks = {file1_link: file1, file2_link: file2},
+        ),
     )
 
 _diff_test = rule(
