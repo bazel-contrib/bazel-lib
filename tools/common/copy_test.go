@@ -3,10 +3,14 @@ package common
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
 func TestCopyPreservesPermissionBits(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no POSIX permission bits; os.Chmod only toggles read-only")
+	}
 	dir := t.TempDir()
 	for _, mode := range []os.FileMode{0o755, 0o644, 0o555, 0o444} {
 		src := filepath.Join(dir, "src-"+mode.String())
