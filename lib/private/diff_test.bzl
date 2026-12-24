@@ -64,15 +64,21 @@ def _diff_test_impl(ctx):
         fail(msg)
 
     # A file generated with the same name as a source file in its package has that file's runfiles
-    # path, so both resolve to one runfiles entry and the test would compare a file with itself.
-    if file1_path == file2_path:
-        fail("diff_test: file1 (%s) and file2 (%s) have the same runfiles path %s, so the test would compare one file with itself" % (file1, file2, file1_path))
+    # path, so both would resolve to one runfiles entry and the test would compare a file with
+    # itself. Give file2 a path of its own.
+    file2_rlocation_path = to_rlocation_path(ctx, file2)
+    file2_runfiles = ctx.runfiles(files = [file2])
+    if file1.short_path == file2.short_path:
+        file2_link = "/".join([ctx.label.package, ctx.label.name + ".file2", file2.basename]).lstrip("/")
+        file2_path = "/".join([file2_link, file2_sub_path]) if file2_sub_path else file2_link
+        file2_rlocation_path = "/".join([ctx.workspace_name, file2_link])
+        file2_runfiles = ctx.runfiles(symlinks = {file2_link: file2})
 
     if is_windows:
         test_suffix = "-test.bat"
         template = ctx.file._diff_test_tmpl_bat
         file1_path = to_rlocation_path(ctx, file1)
-        file2_path = to_rlocation_path(ctx, file2)
+        file2_path = file2_rlocation_path
         fail_msg = "\r\n".join(["@echo" + (" " + line if line.strip() != "" else ".") for line in ctx.attr.failure_message[:-1].splitlines()])
     else:
         test_suffix = "-test.sh"
@@ -103,7 +109,7 @@ def _diff_test_impl(ctx):
     return DefaultInfo(
         executable = test_bin,
         files = depset(direct = [test_bin]),
-        runfiles = ctx.runfiles(files = [test_bin, file1, file2]),
+        runfiles = ctx.runfiles(files = [test_bin, file1]).merge(file2_runfiles),
     )
 
 _diff_test = rule(
