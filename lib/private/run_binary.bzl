@@ -20,10 +20,23 @@ load("//lib:stamping.bzl", "STAMP_ATTRS", "maybe_stamp")
 load(":expand_variables.bzl", "expand_variables")
 load(":strings.bzl", "split_args")
 
+_SPAWN_BINARY = Label("//lib:spawn_binary_toolchain_type")
+
 def _bindir_path(file):
     return file.root.path
 
-def _run_binary_impl(ctx):
+def _run_binary_impl(ctx, *, add_tool_args = None):
+    """Run a binary with the attributes and toolchains in run_binary_lib.
+
+    Args:
+        ctx: The rule context.
+        add_tool_args: Optional function accepting (ctx, args). It may add
+            arguments before the user's args. Add File paths as File objects
+            to preserve path mapping, and include the files in srcs or tools.
+
+    Returns:
+        DefaultInfo with the action outputs.
+    """
     args = ctx.actions.args()
 
     outputs = []
@@ -61,7 +74,7 @@ def _run_binary_impl(ctx):
 
     spawn_binary = None
     if use_wrapper:
-        spawn_binary_toolchain = ctx.toolchains["//lib:spawn_binary_toolchain_type"]
+        spawn_binary_toolchain = ctx.toolchains[_SPAWN_BINARY]
         if not spawn_binary_toolchain:
             fail("run_binary target {} requests a feature that requires the spawn_binary toolchain (one of stdout, stderr, exit_code_out, silent_on_success, chdir, fail_on), but none is registered. Register it with register_spawn_binary_toolchains() (WORKSPACE) or the bazel_lib `spawn_binary` toolchain extension (bzlmod).".format(ctx.label))
         spawn_binary = spawn_binary_toolchain.spawn_binary_info.bin
@@ -110,6 +123,9 @@ Possible fixes:
         args.add("--")
         args.add(ctx.executable.tool)
 
+    if add_tool_args:
+        add_tool_args(ctx, args)
+
     for a in ctx.attr.args:
         if a == "$(BINDIR)":
             # As a special case, we expand arguments exactly equal to
@@ -146,7 +162,7 @@ Possible fixes:
         # Pass the wrapped tool via tools (rather than as the executable) so that
         # its runfiles are materialized and discoverable when spawn_binary execs it.
         tools = [ctx.attr.tool[DefaultInfo].files_to_run] + ctx.files.tools
-        toolchain = "//lib:spawn_binary_toolchain_type"
+        toolchain = _SPAWN_BINARY
     else:
         executable = ctx.executable.tool
         tools = ctx.files.tools
@@ -172,13 +188,13 @@ Possible fixes:
         runfiles = ctx.runfiles(files = action_outputs),
     )
 
-_run_binary = rule(
+run_binary_lib = struct(
     implementation = _run_binary_impl,
     # Optional: only targets that request a wrapper feature (stdout, stderr,
     # exit_code_out, silent_on_success, chdir, fail_on) use the wrapper, so a plain run_binary
     # that spawns its tool directly does not require this toolchain to be registered.
     toolchains = [
-        config_common.toolchain_type("//lib:spawn_binary_toolchain_type", mandatory = False),
+        config_common.toolchain_type(_SPAWN_BINARY, mandatory = False),
     ],
     attrs = dicts.add({
         "tool": attr.label(
@@ -209,6 +225,12 @@ _run_binary = rule(
         "execution_requirements": attr.string_dict(),
         "use_default_shell_env": attr.bool(),
     }, resource_set_attr, STAMP_ATTRS),
+)
+
+_run_binary = rule(
+    implementation = run_binary_lib.implementation,
+    attrs = run_binary_lib.attrs,
+    toolchains = run_binary_lib.toolchains,
 )
 
 def run_binary(

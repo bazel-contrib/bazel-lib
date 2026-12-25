@@ -8,6 +8,7 @@ load("//lib:diff_test.bzl", "diff_test")
 load("//lib:run_binary.bzl", "run_binary")
 load("//lib:testing.bzl", "assert_contains")
 load("//lib:transitions.bzl", "platform_transition_filegroup")
+load(":src_args.bzl", "run_binary_with_src_args")
 
 write_file(
     name = "make_dir_a_sh",
@@ -696,4 +697,21 @@ assert_contains(
     name = "bindir_out_dirs_only_value_test",
     actual = ":bindir_out_dirs_only_stdout.txt",
     expected = "args=bazel-out/",
+)
+
+# The library-supplied argument goes between the wrapper's executable
+# argument and the user-supplied output argument.
+run_binary_with_src_args(
+    name = "copy_probe",
+    srcs = [":cfg_probe.txt"],
+    outs = ["copied_probe.txt"],
+    args = ["$@"],
+    silent_on_success = True,
+    tool = ":cat_file",
+)
+
+diff_test(
+    name = "src_arg_order_test",
+    file1 = ":copied_probe.txt",
+    file2 = ":cfg_probe.txt",
 )
