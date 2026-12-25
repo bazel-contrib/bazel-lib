@@ -2,6 +2,7 @@ load("@bazel_lib//lib:diff_test.bzl", "diff_test")
 load("@bazel_skylib//rules:native_binary.bzl", "native_test")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load(":generated_as.bzl", "generated_as")
 
 # Create two simple files to compare
 write_file(
@@ -61,6 +62,46 @@ sh_test(
         ":file1.txt",
         ":file3.txt",
     ],
+    target_compatible_with = select({
+        "@platforms//os:windows": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+)
+
+# A file generated with a source file's name has that file's runfiles path. The two must still be
+# compared with each other, not one of them with itself.
+generated_as(
+    name = "generated_same",
+    content = "source\n",
+    file_name = "same.txt",
+    tags = ["manual"],
+)
+
+diff_test(
+    name = "same_runfiles_path_test",
+    file1 = ":generated_same",
+    file2 = "same.txt",
+)
+
+generated_as(
+    name = "generated_stale",
+    content = "generated\n",
+    file_name = "stale.txt",
+    tags = ["manual"],
+)
+
+diff_test(
+    name = "stale_script",
+    file1 = ":generated_stale",
+    file2 = "stale.txt",
+    tags = ["manual"],
+)
+
+sh_test(
+    name = "same_runfiles_path_differs_test",
+    srcs = ["same_runfiles_path_differs_test.sh"],
+    args = ["$(rootpath :stale_script)"],
+    data = [":stale_script"],
     target_compatible_with = select({
         "@platforms//os:windows": ["@platforms//:incompatible"],
         "//conditions:default": [],
