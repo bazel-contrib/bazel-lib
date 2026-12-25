@@ -3,6 +3,11 @@ local_repository(
     path = "../..",
 )
 
+local_repository(
+    name = "renamed_copy_test_repo",
+    path = "../../lib/tests/external_test_repo",
+)
+
 load("@bazel_lib//lib:repositories.bzl", "bazel_lib_dependencies", "register_copy_to_directory_toolchains")
 
 bazel_lib_dependencies()
