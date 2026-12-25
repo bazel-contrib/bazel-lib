@@ -24,7 +24,12 @@ export BATS_LIB_PATH=$(
     IFS=:
     echo "${{NEW_LIBS[*]}}"
 )
-export BATS_TEST_TIMEOUT="$TEST_TIMEOUT"
+# bats refuses to run any test when BATS_TEST_TIMEOUT is set but neither `ps`
+# nor `pkill` is on the PATH (e.g. minimal Debian images without procps). Bazel
+# enforces TEST_TIMEOUT itself, so only hand it to bats when bats can use it.
+if command -v ps >/dev/null 2>&1 || command -v pkill >/dev/null 2>&1; then
+    export BATS_TEST_TIMEOUT="$TEST_TIMEOUT"
+fi
 export BATS_TMPDIR="$TEST_TMPDIR"
 
 # Undocumented: bats can write the JUnit report to any file we specify:
