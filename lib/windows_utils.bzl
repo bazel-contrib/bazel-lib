@@ -27,7 +27,9 @@ rem        call :rlocation <runfile_path> <abs_path>
 rem        The rlocation function maps the given <runfile_path> to its absolute
 rem        path and stores the result in a variable named <abs_path>.
 rem        This function fails if the <runfile_path> doesn't exist in mainifest
-rem        file.
+rem        file. RUNFILES_MANIFEST_FILE is used when it exists. Otherwise, when
+rem        RUNFILES_DIR is a directory without a manifest, as in a sandboxed
+rem        action, <runfile_path> is looked up in that directory.
 :: Start of rlocation
 goto :rlocation_end
 :rlocation
@@ -39,8 +41,15 @@ if "%RUNFILES_MANIFEST_ONLY%" neq "1" (
   set %~2=%~1
   exit /b 0
 )
+if defined RUNFILES_MANIFEST_FILE if exist "!RUNFILES_MANIFEST_FILE:/=\!" goto :rlocation_manifest
 if exist "%RUNFILES_DIR%" (
-  set RUNFILES_MANIFEST_FILE=%RUNFILES_DIR%_manifest
+  if exist "%RUNFILES_DIR%_manifest" (
+    set "RUNFILES_MANIFEST_FILE=%RUNFILES_DIR%_manifest"
+  ) else if exist "%RUNFILES_DIR%\MANIFEST" (
+    set "RUNFILES_MANIFEST_FILE=%RUNFILES_DIR%\MANIFEST"
+  ) else (
+    goto :rlocation_dir
+  )
 )
 if "%RUNFILES_MANIFEST_FILE%" equ "" (
   set RUNFILES_MANIFEST_FILE=%~f0.runfiles\MANIFEST
@@ -48,6 +57,7 @@ if "%RUNFILES_MANIFEST_FILE%" equ "" (
 if not exist "%RUNFILES_MANIFEST_FILE%" (
   set RUNFILES_MANIFEST_FILE=%~f0.runfiles_manifest
 )
+:rlocation_manifest
 set MF=%RUNFILES_MANIFEST_FILE:/=\%
 if not exist "%MF%" (
   echo>&2 ERROR: Manifest file %MF% does not exist.
@@ -59,6 +69,15 @@ for /F "tokens=1* usebackq" %%i in (`%SYSTEMROOT%\system32\findstr.exe /b /l /c:
 )
 if "!abs_path!" equ "" (
   echo>&2 ERROR: !runfile_path! not found in runfiles manifest
+  exit 1
+)
+set %~2=!abs_path!
+exit /b 0
+:rlocation_dir
+set "abs_path=%RUNFILES_DIR%\%~1"
+set "abs_path=!abs_path:/=\!"
+if not exist "!abs_path!" (
+  echo>&2 ERROR: %~1 not found in runfiles directory %RUNFILES_DIR%
   exit 1
 )
 set %~2=!abs_path!
