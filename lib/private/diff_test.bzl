@@ -60,9 +60,8 @@ def _diff_test_impl(ctx):
 
     # Give each file a runfiles path of its own: a generated file and a source file can share one, and
     # the test would then compare a file with itself.
-    link_prefix = (ctx.label.package + "/" + ctx.label.name).lstrip("/")
-    file1_link = link_prefix + ".file1/" + _runfiles_path(file1)
-    file2_link = link_prefix + ".file2/" + _runfiles_path(file2)
+    file1_link = "bazel-lib-file1/" + _runfiles_path(file1)
+    file2_link = "bazel-lib-file2/" + _runfiles_path(file2)
 
     if is_windows:
         test_suffix = "-test.bat"
