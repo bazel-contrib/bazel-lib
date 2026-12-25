@@ -92,6 +92,11 @@ set RUNFILES_MANIFEST_ONLY=1
 {rlocation_function}
 set "run_script=%~dp0{sh_basename}"
 if not exist "!run_script!" call :rlocation "{sh_script}" run_script
+rem The payload may resolve runfiles itself, so export the manifest even when
+rem the sibling lookup above skipped :rlocation.
+if not defined RUNFILES_MANIFEST_FILE if defined RUNFILES_DIR if exist "!RUNFILES_DIR!_manifest" set "RUNFILES_MANIFEST_FILE=!RUNFILES_DIR!_manifest"
+if not defined RUNFILES_MANIFEST_FILE if exist "%~f0.runfiles\MANIFEST" set "RUNFILES_MANIFEST_FILE=%~f0.runfiles\MANIFEST"
+if not defined RUNFILES_MANIFEST_FILE if exist "%~f0.runfiles_manifest" set "RUNFILES_MANIFEST_FILE=%~f0.runfiles_manifest"
 set "run_script=!run_script:\=/!"
 for %%a in ("{bash_bin}") do set "bash_bin_dir=%%~dpa"
 set PATH=%bash_bin_dir%;%PATH%
