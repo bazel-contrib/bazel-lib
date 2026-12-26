@@ -195,6 +195,36 @@ func TestParamsFile(t *testing.T) {
 	}
 }
 
+func TestRootPathsTopLevelFile(t *testing.T) {
+	for _, rootPath := range []string{"**", "*"} {
+		t.Run(rootPath, func(t *testing.T) {
+			root := t.TempDir()
+			src := filepath.Join(root, "src")
+			if err := os.WriteFile(src, nil, 0644); err != nil {
+				t.Fatal(err)
+			}
+			dst := filepath.Join(root, "out")
+			if output, err := runCopy(t, root,
+				"--dst", dst,
+				"--hardlink", "off",
+				"--include_srcs_packages", "**",
+				"--include_srcs_patterns", "**",
+				"--root_paths", rootPath,
+				"--file", fileArg(t, src, "top_level_file", true),
+				"--file", fileArg(t, src, "some_dir/some_file", true),
+			); err != nil {
+				t.Fatalf("copy_to_directory: %v\n%s", err, output)
+			}
+
+			for _, name := range []string{"some_file", "top_level_file"} {
+				if _, err := os.Stat(filepath.Join(dst, name)); err != nil {
+					t.Error(err)
+				}
+			}
+		})
+	}
+}
+
 func TestInvalidParams(t *testing.T) {
 	for _, tc := range []struct {
 		name string

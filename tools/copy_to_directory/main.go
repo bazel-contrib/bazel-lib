@@ -291,6 +291,9 @@ func (w *walker) calculateOutputPath(cfg *config, file fileInfo) (string, error)
 
 	outputPath := file.WorkspacePath
 	outputRoot := path.Dir(outputPath)
+	if outputRoot == "." {
+		outputRoot = "" // top-level file: there is no parent directory to match
+	}
 
 	// apply include_external_repositories (if the file is from an external repository)
 	// automatically include files from the same workspace as this target, even if
