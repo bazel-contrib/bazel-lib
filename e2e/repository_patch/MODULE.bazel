@@ -1,0 +1,13 @@
+bazel_dep(name = "bazel_lib", version = "0.0.0", dev_dependency = True)
+local_path_override(
+    module_name = "bazel_lib",
+    path = "../..",
+)
+
+patched_repository = use_repo_rule("//:patched_repository.bzl", "patched_repository")
+
+patched_repository(
+    name = "patched",
+    patch_args = ["-p1"],
+    patches = ["//:greeting.patch"],
+)
