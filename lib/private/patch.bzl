@@ -127,6 +127,9 @@ def patch(ctx, patches = None, patch_cmds = None, patch_cmds_win = None, patch_t
             ctx.patch(patchfile, strip)
     else:
         for patchfile in patches:
+            # The shell below reads the file, so Bazel doesn't know about it. Since Bazel 8,
+            # ctx.path() no longer watches it either.
+            ctx.read(patchfile)
             command = "{patchtool} {patch_args} < {patchfile}".format(
                 patchtool = patch_tool,
                 patchfile = ctx.path(patchfile),

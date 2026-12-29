@@ -1,0 +1,8 @@
+exports_files(["greeting.patch"])
+
+genrule(
+    name = "greeting",
+    srcs = ["@patched//:package/greeting.txt"],
+    outs = ["greeting.txt"],
+    cmd = "cat $< > $@",
+)
