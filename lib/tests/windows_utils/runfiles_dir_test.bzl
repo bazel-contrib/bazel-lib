@@ -76,6 +76,17 @@ set "RUNFILES_MANIFEST_FILE=!case_manifest!"
 set "RUNFILES_DIR=!test_root!\empty"
 call :run_case manifest-first
 if errorlevel 1 exit /b 1
+
+rem The path of an earlier lookup is not the result for a payload that the
+rem manifest lacks.
+> "!case_manifest!" echo other/payload.sh !payload_manifest!
+set "abs_path=!payload_manifest!"
+cmd /d /c ""!case_launcher!"" > "!test_root!\missing-payload.txt" 2>&1
+if not errorlevel 1 (
+  echo>&2 FAIL: missing-payload
+  type "!test_root!\missing-payload.txt" 1>&2
+  exit /b 1
+)
 exit /b 0
 
 :run_case

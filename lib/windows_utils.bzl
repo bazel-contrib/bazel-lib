@@ -64,6 +64,7 @@ if not exist "%MF%" (
   exit 1
 )
 set runfile_path=%~1
+set "abs_path="
 for /F "tokens=1* usebackq" %%i in (`%SYSTEMROOT%\system32\findstr.exe /b /l /c:"!runfile_path! " "%MF%"`) do (
   set abs_path=%%j
 )
