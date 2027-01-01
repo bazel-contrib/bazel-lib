@@ -335,8 +335,9 @@ def _expand_src_packages_patterns(patterns, package):
             result.append(pattern)
     return result
 
-_APPARENT_REPO_NAME_START = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
-_APPARENT_REPO_NAME_CHARS = _APPARENT_REPO_NAME_START + "0123456789_.-"
+# Bazel 8.4 and later accept a digit as the first character.
+_APPARENT_REPO_NAME_START = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+_APPARENT_REPO_NAME_CHARS = _APPARENT_REPO_NAME_START + "_.-"
 
 def _is_apparent_repo_name(pattern):
     if not pattern or pattern[0] not in _APPARENT_REPO_NAME_START:
@@ -346,7 +347,7 @@ def _is_apparent_repo_name(pattern):
             return False
     return True
 
-def _with_canonical_repo_names(ctx, patterns):
+def with_canonical_repo_names(ctx, patterns):
     """Adds the canonical name of each repository a pattern names.
 
     The tool matches patterns against the canonical repository names of the
@@ -358,6 +359,13 @@ def _with_canonical_repo_names(ctx, patterns):
 
     This needs ctx.package_relative_label (Bazel 9 and later). On earlier
     versions the patterns are returned unchanged.
+
+    Args:
+      ctx: The rule context.
+      patterns: The patterns given to include_external_repositories.
+
+    Returns:
+      The patterns, followed by the canonical names that were found.
     """
     if not hasattr(ctx, "package_relative_label"):
         return patterns
@@ -511,7 +519,7 @@ def copy_to_directory_bin_action(
     args.add("--replace_prefixes", json.encode(replace_prefixes))
     args.add_all(root_paths, before_each = "--root_paths")
     args.add_all(
-        _with_canonical_repo_names(ctx, include_external_repositories),
+        with_canonical_repo_names(ctx, include_external_repositories),
         before_each = "--include_external_repositories",
     )
     args.add_all(include_srcs_packages, before_each = "--include_srcs_packages")

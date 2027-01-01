@@ -6,6 +6,9 @@ load("//lib:copy_to_directory.bzl", "copy_to_directory")
 load("//lib:diff_test.bzl", "diff_test")
 load("//lib:directory_path.bzl", "make_directory_paths")
 load(":expected_apparent_name.bzl", "expected_apparent_name")
+load(":repo_names_test.bzl", "repo_names_test_suite")
+
+repo_names_test_suite()
 
 [
     copy_directory(
